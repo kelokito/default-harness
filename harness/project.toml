@@ -1,0 +1,65 @@
+# What the harness needs to know about THIS project. Start here: together with
+# objective.yaml and the paths in governance/permissions.toml, this is what
+# changes from one project to the next. The driver, the guard and
+# harness_ctl.py read it, so none of them names a project's tools or folders.
+#
+# Frozen while the harness is armed, whatever the policy says: the driver runs
+# the commands below outside the agents' sandbox.
+#
+# `python3 harness/tools/harness_ctl.py validate` lists what is still missing.
+
+version = 1
+
+[project]
+name = "CHANGE-ME"
+
+[team]
+# The roles that exist in this project. Roles defined in governance/ but not
+# listed here are ignored: they own no paths, get no tools and cannot be
+# dispatched.
+#
+# Always needed: harness-manager, governance, tester, critic. They keep
+# planning, permissions, checking and reviewing apart from building.
+# Optional specialists: ops-engineer, data-engineer, data-scientist,
+# ml-engineer, dataviz-engineer.
+roles = ["harness-manager", "planner", "builder", "tester", "critic", "governance"]
+
+[commands]
+# One plain command each, run from the repo root WITHOUT a shell: no pipes, &&,
+# redirects or variables (put those in a script and call the script). Leave ""
+# when the project has no such command. Each one is also the Bash prefix the
+# matching tool in governance/tools.toml allows, so an agent may add arguments.
+#
+# test is required: the driver runs it after every job, and a failure stops the
+# harness. Keep it fast and offline.
+#   Python:  test = "uv run pytest -q"   lint = "uv run ruff check"   typecheck = "uv run mypy"
+#   Node:    test = "npm test"           lint = "npm run lint"        build = "npm run build"
+#   Go:      test = "go test ./..."      lint = "go vet ./..."
+test = ""
+lint = ""
+typecheck = ""
+build = ""
+# Optional. The driver runs it before every cycle and obeys its exit code:
+# 0 continue | 20 a human gate is open | 21 objective met | 22 budget spent |
+# 23 nothing left to do. Anything else stops the harness as an error.
+status = ""
+# Optional, for the specialists: the command each one runs its own work with,
+# e.g. train = "uv run python -m myproject.train". They run in the sandbox.
+data = ""        # data-engineer: download, load and validate data
+analysis = ""    # data-scientist: run an analysis
+train = ""       # ml-engineer: train and evaluate on development data only
+reports = ""     # dataviz-engineer: rebuild harness/reports/
+
+[driver]
+branch_prefix = "harness/"   # the driver refuses to run on any other branch
+requires = []                # extra programs that must be on PATH, e.g. ["uv"] or ["npm"]
+
+# Optional: code that scores work, which no agent can run or edit. Use one when
+# "is it good?" has a number (a model's metric, a benchmark, a backtest); see
+# referee-spec.md. Without one, work goes from the tester straight to the
+# critic. Each key is a job kind; {item} becomes the work item's id. Also list
+# the referee's code under [frozen].paths in governance/permissions.toml.
+[referee.commands]
+# baseline = "uv run python -m myproject.referee baseline"
+# score = "uv run python -m myproject.referee score {item}"
+# confirm = "uv run python -m myproject.referee confirm {item}"

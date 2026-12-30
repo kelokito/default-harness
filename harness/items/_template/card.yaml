@@ -1,0 +1,56 @@
+# A work item card: what ONE piece of work must achieve, written by the planner
+# before anyone builds it. Copy this folder to harness/items/w-NNN-<slug>/ and
+# fill every field ("none" is an answer; blank is not).
+#
+# Why first: a result is only a test if what counts as success was fixed before
+# the result existed. The tester checks the acceptance list as written, and the
+# critic checks that it did not change after the build began. With a referee,
+# the guard also freezes this file once it is scored.
+
+id: w-NNN-slug
+idea: <id in harness/board/ideas.yaml>
+kind: feature                 # feature | fix | refactor | experiment | data | analysis
+builder: builder              # the role on the team that builds it
+created: YYYY-MM-DD
+
+problem: >
+  What is wrong or missing today, for whom, and how we know.
+
+outcome: >
+  What will be true when this is done. The result, not the implementation.
+
+acceptance:                   # every line must pass; each says how it is checked
+  - claim: <what must be true>
+    check: <a command and its expected output, or an exact observation>
+
+# For experiments, numbers written before the result exists. Otherwise "none".
+prediction: none
+
+baseline: >
+  What this is compared with (objective.yaml, or something narrower).
+
+prior_evidence:               # what is already known, inside and outside this repo
+  - source: <file, URL or earlier item>
+    showed: <one line>
+
+# For experiments: whatever the author has already seen of the results or of
+# the held-out data. An exact answer lets the critic judge whether the test is
+# still clean. Otherwise "none".
+contamination: none
+
+scope: []                     # files or folders expected to change
+out_of_scope: []              # tempting things this item will not do
+data_needed: []               # names in harness/data-catalog.yaml
+params: {}                    # experiments with a referee: the settings that get confirmed
+grid: {}                      # experiments with a referee: every setting scored, fixed now
+
+risks: >
+  What could go wrong, and how it would show.
+
+rollback: >
+  How to undo it.
+
+kill_criteria: >
+  The result that ends this idea, decided now.
+
+siblings: []                  # earlier items that tried something similar

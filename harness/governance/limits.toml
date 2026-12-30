@@ -1,0 +1,131 @@
+# How every harness session runs, and how much it may consume: model,
+# reasoning effort, sandbox, runtime, memory, network, money, and the daily
+# workload each role is sized for.
+#
+# Read by harness/tools/harness_ctl.py, which turns it into each session's
+# flags and per-session settings file:
+#   model                 -> claude --model
+#   effort                -> claude --effort
+#   max_turns             -> claude --max-turns
+#   max_usd_per_session   -> claude --max-budget-usd (the session stops when it is spent)
+#   timeout_minutes       -> timeout(1) around the session
+#   memory_mb             -> systemd-run --user --scope -p MemoryMax (skipped, with a warning, if unavailable)
+#   [sandbox], network    -> the session's "sandbox" settings (Claude Code's Bash sandbox)
+# and enforces the daily quotas before each session starts (driver exit 24).
+#
+# Owned by governance (proposals in limits.next.toml); a person applies
+# them. Frozen while armed.
+#
+# The money and token numbers are STARTING VALUES, not measurements. Every
+# session's real cost and tokens land in harness/logs/usage.jsonl; the weekly
+# permissions audit compares them with these limits and proposes new ones.
+
+[global]
+daily_usd = 20.0            # all sessions together, per UTC day
+daily_sessions = 24         # all sessions together (a cycle is a manager session + one job)
+
+[sandbox]
+# Every Bash command an agent runs goes through Claude Code's sandbox
+# (bubblewrap on Linux): writes only inside the repo, minus deny_write and the
+# frozen paths of permissions.toml; reads minus the read_deny paths; network
+# only to the domains a role's tools need.
+enabled = true
+fail_if_unavailable = true  # no sandbox, no session
+# Agents may not ask to run a command outside the sandbox, and a sandboxed
+# command still needs its allow-list rule (no auto-allow).
+allow_unsandboxed = false
+auto_allow_bash = false
+# Caches outside the repo that your commands must write, e.g. ["~/.cache/uv"],
+# ["~/.npm"] or ["~/.cache/go-build"].
+extra_write = []
+deny_write = [".git/"]          # with the frozen paths: no commits, even by a script
+
+[session]
+# Flags that cut tokens on every session.
+exclude_dynamic_prompt = true   # --exclude-dynamic-system-prompt-sections: better prompt-cache reuse
+no_session_persistence = true   # --no-session-persistence: the JSON log is the record
+# Add what keeps your tools offline, e.g. UV_OFFLINE = "1" or npm_config_offline = "true".
+env = { PYTHONDONTWRITEBYTECODE = "1" }
+
+[defaults]
+model = "sonnet"
+effort = "medium"
+max_turns = 40
+timeout_minutes = 20
+memory_mb = 3072
+max_usd_per_session = 0.75
+daily_sessions = 2
+network = []                    # Bash has no internet unless a granted tool needs it
+
+# -------------------------------------------------------------- core roles
+# Only what differs from [defaults]. `demand` is the expected workload: it is
+# why the quotas differ, and the manager balances jobs against it.
+
+[roles.harness-manager]
+model = "opus"            # it plans for everyone; a bad schedule costs every later session
+effort = "high"
+max_turns = 25            # one decision per cycle, plus a short brief
+timeout_minutes = 15
+memory_mb = 2048
+max_usd_per_session = 1.50
+daily_sessions = 12
+demand = "every cycle"
+
+[roles.planner]
+daily_sessions = 4
+demand = "high: ideas, a card per work item, and its close-out"
+
+[roles.builder]
+max_turns = 50
+timeout_minutes = 30
+memory_mb = 4096          # builds and test suites
+max_usd_per_session = 1.50
+daily_sessions = 6
+demand = "high: every build and fix no specialist owns"
+
+[roles.tester]
+max_turns = 35
+timeout_minutes = 25
+memory_mb = 4096
+max_usd_per_session = 0.60
+daily_sessions = 6
+demand = "high: one verify after every job that changes code, plus weekly regression"
+
+[roles.critic]
+effort = "high"           # the last check before a result counts
+max_turns = 60
+timeout_minutes = 30
+max_usd_per_session = 1.50
+daily_sessions = 2
+demand = "one review per work item that passed"
+
+[roles.governance]
+max_turns = 30
+demand = "medium-low: access requests, data approvals, ops reviews, a weekly audit"
+
+# --------------------------------------------- optional roles (see project.toml)
+
+[roles.ops-engineer]
+memory_mb = 4096
+demand = "low until something is released; then a weekly monitor"
+
+[roles.data-engineer]
+timeout_minutes = 30      # downloads
+memory_mb = 4096
+daily_sessions = 3
+demand = "bursty: heavy at the start, then one job per new dataset"
+
+[roles.data-scientist]
+daily_sessions = 4
+demand = "high in projects driven by analysis or experiments"
+
+[roles.ml-engineer]
+max_turns = 50
+timeout_minutes = 30
+memory_mb = 6144          # model fits
+demand = "low: only items whose builder is ml-engineer"
+
+[roles.dataviz-engineer]
+effort = "low"            # pages generated from files; little to reason about
+max_turns = 30
+demand = "medium: a page per result, a weekly report"

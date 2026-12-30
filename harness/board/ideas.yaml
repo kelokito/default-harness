@@ -1,0 +1,19 @@
+# Ideas for work, highest priority first. Owned by the planner, who adds ideas
+# (each with a reason and a source) and sets their status. Nobody deletes an
+# entry, so the record of what was considered, and why it was dropped,
+# survives. The manager reads this file to decide what to design next.
+#
+# status: open | waiting (on a trigger, data or a decision) | carded (a card
+#         exists) | done | dropped (with `why`)
+#
+# You can seed this list before arming the harness. Shape of an entry:
+#   - id: short-slug
+#     priority: 1
+#     status: open
+#     idea: one sentence
+#     why_it_matters: which line of objective.yaml's `success` it moves, and how
+#     evidence: what is already known, with a source, or "none"
+#     builder: builder          # the role that would build it
+#     waiting_on: null          # only for status: waiting
+
+ideas: []

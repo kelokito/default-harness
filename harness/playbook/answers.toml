@@ -1,0 +1,13 @@
+# Your answers to the agents' questions (questions.toml). Only you write this
+# file: the guard freezes it for every agent while the harness is armed.
+#
+# An answer is binding. Every later session whose role and job kind match the
+# question receives the question and your answer in its brief, and follows it
+# as written. To change your mind, edit the answer; the next brief carries the
+# new one. Shape:
+#
+# [answers.Q-001]
+# answer = "X only"
+# date = "YYYY-MM-DD"
+
+[answers]

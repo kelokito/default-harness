@@ -1,0 +1,146 @@
+# Who may touch what: paths, reads and banned commands. The other governance
+# files cover the rest:
+#   tools.toml   which tools exist in this project and who gets each one
+#   limits.toml  model, reasoning effort, sandbox, runtime, memory, network, money, workload
+#   notify.toml  how you are told when something happens
+#
+# PER PROJECT: change the `write` paths below to match your folders. The
+# defaults assume src/, tests/ and docs/.
+#
+# Enforced by .claude/hooks/harness_guard.py on every tool call while the
+# harness is armed. Owned by the governance role, which never edits this file
+# directly: it writes a proposal to permissions.next.toml and asks for the
+# change_permissions gate; a person reviews the diff and copies it over. Why:
+# an agent that could change this file could give itself anything. The guard
+# also freezes this file while armed, whatever it says.
+#
+# Paths are repo-relative prefixes. "src/x/" covers everything under it; a
+# name without a trailing slash covers that file, or anything whose path
+# starts with it ("tests/test_data_" covers tests/test_data_load.py). Write
+# ownership goes to the LONGEST matching prefix among the roles on the team
+# (project.toml), so a narrow rule (src/models/) beats a broad one (src/). A
+# path nobody owns is nobody's: dependency files, lockfiles and CI are left out
+# on purpose, so changing them is a request until you give them an owner.
+# Every worker may also write its own job's handoff,
+# harness/board/handoffs/<job-id>.md; that rule is built into the guard.
+
+version = 3
+
+[frozen]
+# Nobody writes these while the harness is armed. The guard keeps a floor
+# frozen even if it is removed here, but the sandbox denies Bash exactly this
+# list, so keep the floor's paths in it (harness/tests checks that).
+paths = [
+  ".claude/",
+  "harness/project.toml",
+  "harness/objective.yaml",
+  "harness/referee-spec.md",
+  "harness/ledger.jsonl",             # the referee's record, if there is a referee
+  "harness/run_harness.sh",
+  "harness/tools/",
+  "harness/tests/",
+  "harness/prompts/",
+  "harness/governance/permissions.toml",
+  "harness/governance/tools.toml",
+  "harness/governance/limits.toml",
+  "harness/governance/notify.toml",
+  "harness/playbook/principles.md",   # the person's principles
+  "harness/playbook/answers.toml",    # the person's answers
+  "harness/board/changes/",           # per-job diffs, written by the driver
+  "harness/board/notifications.md",   # written by the notifier
+  # Add your referee's code and its tests here, e.g. "src/myproject/referee/".
+]
+# Inside harness/items/<id>/: written by the referee's code only. A card whose
+# folder holds a scorecard.json is frozen too.
+referee_files = ["scorecard.json", "confirm.json"]
+
+[common]
+# Nobody reads these: secrets never enter a session.
+read_deny = [".env", "secrets/"]
+
+# Commands no role runs while armed: Python regular expressions, matched
+# case-insensitively against the whole Bash command. Add your project's own,
+# such as anything that reads held-out data or touches production.
+[[deny]]
+pattern = '\bgit\s+(push|reset|checkout|switch|restore|stash|rebase|merge|commit|clean|cherry-pick|revert|am|pull)\b'
+reason = "nothing is committed without the person's explicit say, and the working tree is not the agent's to rewrite"
+
+[[deny]]
+pattern = '\bharness_ctl\.py\s+(run|referee|record|event|notify)\b'
+reason = "the driver runs these; agents never do"
+
+[[deny]]
+pattern = '\bcrontab\b'
+reason = "installing a schedule is a human gate (install_schedule)"
+
+[[deny]]
+pattern = '\b(npm|pnpm|yarn)\s+publish\b|\btwine\s+upload\b|\buv\s+publish\b|\bdocker\s+push\b|\bterraform\s+(apply|destroy)\b|\bkubectl\s+(apply|delete)\b|\bgh\s+(release|pr\s+merge)\b'
+reason = "publishing and deploying are a human gate (release)"
+
+[[deny]]
+pattern = '\bsudo\b'
+reason = "no agent needs administrator rights"
+
+# -------------------------------------------------------------- core roles
+# write:     prefixes this role owns.
+# read_deny: added to [common].read_deny for this role.
+
+[roles.harness-manager]
+write = [
+  "harness/board/jobs.yaml",
+  "harness/board/jobs-archive.yaml",  # done jobs older than 30 days, to keep jobs.yaml short
+  "harness/board/manager-log.md",
+  "harness/board/dispatch",
+  "harness/board/HUMAN.md",
+  "harness/board/briefs/",            # one short brief per dispatched job
+  "harness/playbook/questions.toml",  # questions for the person (answers are the person's)
+  "harness/improvements/",            # harness improvement proposals (a person applies them)
+]
+read_deny = []
+
+[roles.planner]
+write = ["harness/board/ideas.yaml", "harness/items/"]
+read_deny = []
+
+[roles.builder]
+write = ["src/", "tests/", "docs/"]
+read_deny = []
+
+[roles.tester]
+# Reports only. It never fixes another role's code or tests: it says what is wrong.
+write = ["harness/qa/"]
+read_deny = []
+
+[roles.critic]
+write = ["harness/reviews/"]
+read_deny = []
+
+[roles.governance]
+# Everything under harness/governance/ except the four frozen files above:
+# proposals (*.next.toml), data-register.yaml, decisions.md, audits/.
+write = ["harness/governance/"]
+read_deny = []
+
+# --------------------------------------------- optional roles (see project.toml)
+# Ignored until the role is on the team.
+
+[roles.ops-engineer]
+write = ["harness/ops/", ".github/", "deploy/"]
+read_deny = []
+
+[roles.data-engineer]
+write = ["src/data/", "tests/data/", "data/", "harness/data-catalog.yaml"]
+read_deny = []
+
+[roles.data-scientist]
+write = ["analysis/"]
+# If the project has held-out data, deny it here and to ml-engineer.
+read_deny = []
+
+[roles.ml-engineer]
+write = ["src/models/", "tests/models/"]
+read_deny = []
+
+[roles.dataviz-engineer]
+write = ["harness/reports/"]
+read_deny = []

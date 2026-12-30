@@ -1,0 +1,25 @@
+# Which datasets the harness may use, and on what terms. Owned by the
+# governance role. Only needed if the project uses datasets.
+#
+# Why separate from harness/data-catalog.yaml: the catalog is the data
+# engineer's description of a dataset (what it is, how it behaves); this is an
+# independent decision about whether it may be used at all -- terms of use,
+# personal data, retention, who may see it. Whoever builds a dataset does not
+# approve it; that is the same separation as builder and critic. No work item
+# may use a dataset that is not `approved`, or `restricted` with its
+# conditions met.
+#
+# status: pending (not yet reviewed) | approved | restricted (approved with
+# conditions in `conditions`) | rejected (with `why`)
+#
+# Shape of an entry:
+#   example_dataset:
+#     status: pending
+#     source: where it comes from (name and URL)
+#     terms: the terms of use, cited, or "to be checked"
+#     personal_data: none | what it holds about people
+#     retention: how long it may be kept, and whether it can be rebuilt
+#     allowed_use: [development, evaluation, production, reports]
+#     review_job: null
+
+datasets: {}

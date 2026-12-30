@@ -1,0 +1,27 @@
+# The project's datasets, and the facts that make each one safe to use. Owned
+# by the data engineer. Only needed if the project uses datasets.
+#
+# Why a catalog: code that uses data should not have to rediscover what a
+# timestamp means, when a value became known, or which records are missing.
+# Whether a dataset may be used at all is a separate decision:
+# harness/governance/data-register.yaml.
+#
+# status: in_repo (loader, validation and tests exist) | audit (exists, not
+# yet validated) | wanted (a work item needs it, nobody has built it)
+#
+# Shape of an entry (field meanings:
+# .claude/skills/data-engineering/references/data-contracts.md):
+#   example_dataset:
+#     status: wanted
+#     what: one line a person understands
+#     where: path or table
+#     loader: the code that reads it
+#     key: what identifies one record
+#     timestamp: what the time column means, and its time zone
+#     available_after: when a value first became known (for anything time-dependent)
+#     coverage: range, and which records are missing
+#     known_issues: []
+#     source: URL and terms of the origin
+#     needed_by: [w-NNN-slug]
+
+datasets: {}

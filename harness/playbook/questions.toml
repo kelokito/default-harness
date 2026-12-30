@@ -1,0 +1,29 @@
+# Questions the agents ask the person. Written by the manager, from the
+# "Question for the person" lines in workers' handoffs (or its own). The
+# person answers in answers.toml, never here. An answered question becomes a
+# ruling: every later session whose role and job kind match `roles` and
+# `kinds` receives it in its brief and follows it as written.
+#
+# Each question:
+#   id           Q-NNN, never reused
+#   asked, by, job
+#   roles, kinds who must follow the answer ("*" = everyone / every kind)
+#   question     one or two sentences a person can answer without opening a file
+#   options      the choices, if it is a choice
+#   recommended  the asking agent's recommendation, and why, in one line
+#   blocking     true: the job waits for the answer. false: work continues
+#                with `recommended` until the person answers.
+#
+# Shape:
+#
+# [[question]]
+# id = "Q-001"
+# asked = "YYYY-MM-DD"
+# by = "planner"
+# job = "J-0004"
+# roles = ["planner"]
+# kinds = ["design"]
+# question = "Should the first release support only X, or X and Y?"
+# options = ["X only", "X and Y"]
+# recommended = "X only: it covers the success line on its own"
+# blocking = false

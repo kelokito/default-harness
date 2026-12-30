@@ -221,3 +221,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# harness: per-session agent logs and the driver's run-time files
+harness/logs/
+harness/board/dispatch
+harness/board/last-run.txt
+
+# commit gate: the per-turn approval record (.claude/hooks/commit_gate.py)
+.claude/state/

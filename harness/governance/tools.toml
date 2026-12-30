@@ -1,0 +1,212 @@
+# The tools this project's harness can use, and who gets each one.
+#
+# One entry per tool, with three switches:
+#   enabled = false            takes the tool away from every role at once
+#   roles = [...]              gives it to, or removes it from, single roles ("*" = all)
+#   notify_on_use = true       you get a notification every time an agent uses it
+#
+# Other fields:
+#   summary   one line, shown in each agent's brief, so agents never read this file
+#   rules     the Claude Code permission rules it grants (--allowedTools); a
+#             tool a role does not get is also passed as --disallowedTools when
+#             it is a whole tool (WebSearch, Edit, an MCP server)
+#   command   instead of rules: the name of a [commands] entry in project.toml.
+#             It grants Bash(<that command>:*) and the brief shows the command.
+#             While that entry is empty, nobody has the tool.
+#   network   domains its commands need; merged into the role's sandbox allow-list
+#   risk      low | medium | high -- what governance weighs before granting it
+#
+# Roles that are not on the team (project.toml) are ignored, so the lists below
+# can name the optional ones.
+#
+# Different projects need different tools: this file is the per-project list.
+# A new tool (an MCP server, a CLI) is a new entry; it starts enabled = false
+# and reaches a role only through a governance proposal a person applies
+# (tools.next.toml). harness/tools/harness_ctl.py resolves it for the driver;
+# .claude/hooks/harness_guard.py reads notify_on_use.
+
+# ---------------------------------------------------------------- files
+[tools.read]
+summary = "Read, Glob, Grep: look at files (read_deny paths excluded)"
+rules = ["Read", "Glob", "Grep"]
+roles = ["*"]
+enabled = true
+risk = "low"
+
+[tools.write]
+summary = "Write: create files you own"
+rules = ["Write"]
+roles = ["*"]
+enabled = true
+risk = "medium"
+
+[tools.edit]
+summary = "Edit: change files you own"
+rules = ["Edit"]
+roles = ["harness-manager", "planner", "builder", "governance", "tester", "ops-engineer",
+         "data-engineer", "data-scientist", "ml-engineer", "dataviz-engineer"]
+enabled = true
+risk = "medium"
+
+[tools.skill]
+summary = "Skill: load your role's playbook"
+rules = ["Skill"]
+roles = ["*"]
+enabled = true
+risk = "low"
+
+[tools.trim]
+summary = "tail -n / head -n: cut long output before reading it (saves tokens)"
+rules = ["Bash(tail -n:*)", "Bash(head -n:*)"]
+roles = ["*"]
+enabled = true
+risk = "low"
+
+# ------------------------------------------------------------------ git
+[tools.git-read]
+summary = "git diff / status / log: see what changed"
+rules = ["Bash(git diff:*)", "Bash(git status:*)", "Bash(git log:*)"]
+roles = ["*"]
+enabled = true
+risk = "low"
+
+[tools.git-show]
+summary = "git show: inspect a past change"
+rules = ["Bash(git show:*)"]
+roles = ["critic", "tester"]
+enabled = true
+risk = "low"
+
+[tools.git-ls-files]
+summary = "git ls-files: audit what is tracked (secrets check)"
+rules = ["Bash(git ls-files:*)"]
+roles = ["governance"]
+enabled = true
+risk = "low"
+
+# ------------------------------------- the project's commands (project.toml)
+[tools.project-test]
+summary = "Run the project's tests (narrow them with arguments, trim the output)"
+command = "test"
+roles = ["builder", "tester", "critic", "ops-engineer", "data-engineer",
+         "data-scientist", "ml-engineer", "dataviz-engineer"]
+enabled = true
+risk = "medium"
+
+[tools.project-lint]
+summary = "Run the linter"
+command = "lint"
+roles = ["builder", "tester", "ops-engineer", "data-engineer", "ml-engineer"]
+enabled = true
+risk = "low"
+
+[tools.project-typecheck]
+summary = "Run the type checker"
+command = "typecheck"
+roles = ["builder", "tester", "ops-engineer", "data-engineer", "ml-engineer"]
+enabled = true
+risk = "low"
+
+[tools.project-build]
+summary = "Build the project"
+command = "build"
+roles = ["builder", "tester", "ops-engineer"]
+enabled = true
+risk = "low"
+
+[tools.project-status]
+summary = "Show the project's own status"
+command = "status"
+roles = ["*"]
+enabled = true
+risk = "low"
+
+# One per specialist. A command that downloads needs its domains in `network`.
+[tools.run-data]
+summary = "Download, load and validate data"
+command = "data"
+roles = ["data-engineer"]
+network = []
+enabled = true
+risk = "medium"
+
+[tools.run-analysis]
+summary = "Run an analysis"
+command = "analysis"
+roles = ["data-scientist"]
+enabled = true
+risk = "medium"
+
+[tools.run-training]
+summary = "Train and evaluate on development data (list every run in your handoff)"
+command = "train"
+roles = ["ml-engineer"]
+enabled = true
+risk = "medium"
+notify_on_use = true
+
+[tools.run-reports]
+summary = "Rebuild the reports"
+command = "reports"
+roles = ["dataviz-engineer"]
+enabled = true
+risk = "low"
+
+# -------------------------------------------------------------- harness
+[tools.harness-usage]
+summary = "harness_ctl usage: today's sessions and spend per role against quota"
+rules = ["Bash(python3 harness/tools/harness_ctl.py usage:*)"]
+roles = ["harness-manager", "governance"]
+enabled = true
+risk = "low"
+
+[tools.harness-validate]
+summary = "harness_ctl validate: check project.toml, the objective and the policy"
+rules = ["Bash(python3 harness/tools/harness_ctl.py validate:*)"]
+roles = ["governance", "tester"]
+enabled = true
+risk = "low"
+
+[tools.harness-tests]
+summary = "python3 -m unittest discover -s harness/tests: the harness's own tests"
+rules = ["Bash(python3 -m unittest discover -s harness/tests:*)"]
+roles = ["tester"]
+enabled = true
+risk = "low"
+
+[tools.driver-check]
+summary = "harness/run_harness.sh --check: validate the setup, start nothing"
+rules = ["Bash(bash harness/run_harness.sh --check:*)"]
+roles = ["tester"]
+enabled = true
+risk = "low"
+
+# ------------------------------------------------------------------ web
+[tools.web-search]
+summary = "WebSearch: find documentation, prior work and data sources (cite every source)"
+rules = ["WebSearch"]
+roles = ["planner", "data-engineer", "data-scientist"]
+enabled = true
+risk = "medium"
+
+# Name the sites this project's agents may read, then enable it.
+[tools.web-fetch-docs]
+summary = "WebFetch on the project's documentation sites"
+rules = ["WebFetch(domain:docs.example.com)"]
+roles = ["planner", "builder"]
+enabled = false
+risk = "medium"
+
+# ------------------------------------------------------------------ MCP
+# An MCP server is a tool like any other. With no MCP entry granted, every
+# session starts with --strict-mcp-config and an empty server list, so the
+# account's connectors (and their tool definitions, which cost tokens on every
+# turn) never load. Shape of an entry, left disabled:
+[tools.mcp-github]
+summary = "GitHub MCP server: read issues and pull requests"
+rules = ["mcp__github"]
+roles = []
+enabled = false
+risk = "high"
+notify_on_use = true
+mcp_server = { name = "github", type = "http", url = "https://api.githubcopilot.com/mcp/" }

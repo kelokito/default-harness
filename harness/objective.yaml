@@ -1,0 +1,42 @@
+# What this project is trying to achieve, and how anyone can tell it has.
+#
+# PER PROJECT: replace every CHANGE-ME; `harness_ctl.py validate` fails until
+# you do. Frozen while the harness runs. Change it by hand, between runs, and
+# expect results from before the change to be hard to compare with later ones.
+
+mission: >
+  CHANGE-ME: one or two sentences. The outcome you want, for whom, and what
+  would count as an honest "this does not work".
+
+# What every result is compared with: today's version, the simplest thing that
+# could work, or doing nothing. Without one, anything looks like progress.
+baseline: >
+  CHANGE-ME
+
+# Each line can be checked with a command, a number or an observation. When
+# all of them hold, the manager opens the objective_met gate and you decide.
+success:
+  - CHANGE-ME
+
+# Rules every work item must respect, e.g. "no new runtime dependencies".
+constraints: []
+
+out_of_scope: []
+
+budget:
+  max_items: 30                 # work items the harness may start in total
+  max_items_in_progress: 2      # finish before starting more
+  # Sessions and money per day: harness/governance/limits.toml.
+
+# The harness stops and writes harness/board/HUMAN.md at each of these. No
+# agent can pass one; the driver exits with code 20 until a person clears it.
+# Add your own (spending money, contacting users, deleting data, ...).
+human_gates:
+  - arm_the_harness       # configured, policy reviewed, hooks registered, tester PASS
+  - change_permissions    # a governance proposal (*.next.toml) applied by a person
+  - install_schedule      # cron or another scheduler
+  - release               # merging, publishing, deploying, anything users can see
+  - objective_met         # the manager believes `success` holds; a person decides
+  - change_objective      # this file
+  - improve_harness       # a manager proposal (harness/improvements/HIP-NNN.md)
+  - commit_or_push        # only the person's own message opens it (.claude/hooks/commit_gate.py)

@@ -1,0 +1,127 @@
+# The harness schedule. Owned by the manager (harness-manager); every other
+# role reads it and none writes it.
+#
+# Why one board: every session starts fresh and remembers nothing. This file,
+# the handoffs next to it, the QA reports, the reviews and the work items are
+# the whole memory of the team, which is what keeps many agents from drifting
+# across dozens of sessions.
+#
+# Fields
+#   id          J-NNNN, never reused
+#   kind        what the job is (the table in .claude/skills/harness-manager/SKILL.md)
+#   role        a role on the team in harness/project.toml, or `referee`
+#   runner      agent   -> a fresh Claude Code session as `role`
+#               referee -> the driver runs [referee.commands].<kind> from
+#                          project.toml; no model involved
+#               human   -> a person does it, or watches a session do it; the
+#                          driver never starts it
+#   item        work item id (w-NNN-slug) or null
+#   target      for a verify job: the job whose work the tester checks
+#   status      queued (waiting on depends_on) | ready | dispatched | done | blocked | failed | cancelled
+#   depends_on  job ids that must be done first
+#   why         one line: what this job is for
+#   done_when   the check the worker, then the tester, then the manager apply
+#
+# Nothing below has run. J-0001 to J-0003 happen before the harness is armed,
+# with a person; mark each one done by hand. The driver starts at J-0004.
+
+jobs:
+  # ------------------------------------------------- before arming (supervised)
+  - id: J-0001
+    kind: configure
+    role: harness-manager
+    runner: human
+    item: null
+    status: ready
+    priority: 0
+    depends_on: []
+    why: The harness knows nothing about this project until a person tells it.
+    done_when: >
+      harness/project.toml, harness/objective.yaml and the write paths in
+      harness/governance/permissions.toml describe this project, and
+      `python3 harness/tools/harness_ctl.py validate` exits 0. If the project
+      needs a referee, it is built from harness/referee-spec.md, reviewed,
+      and its code is listed under [frozen].paths.
+
+  - id: J-0002
+    kind: permissions-review
+    role: governance
+    runner: human
+    item: null
+    status: queued
+    priority: 0
+    depends_on: [J-0001]
+    why: Check the policy against least privilege before anyone relies on it.
+    done_when: >
+      harness/governance/audits/<date>.md reviews the four policy files
+      against the agent files of the team; any change is proposed in a
+      *.next.toml file and applied, or rejected, by a person.
+
+  - id: J-0003
+    kind: verify-harness
+    role: tester
+    runner: human
+    item: null
+    status: queued
+    priority: 0
+    depends_on: [J-0001, J-0002]
+    why: Prove the harness works in this project before it is armed.
+    done_when: >
+      `python3 -m unittest discover -s harness/tests` passes; the sandbox smoke
+      test (with the person) passes; `bash harness/run_harness.sh --check`
+      prints "harness setup OK"; harness/qa/harness-<date>.md starts with PASS.
+
+  # ------------------------------------------------------------ the first work
+  - id: J-0004
+    kind: ideate
+    role: planner
+    runner: agent
+    item: null
+    status: queued
+    priority: 1
+    depends_on: [J-0003]
+    why: The pipeline needs ideas that serve the objective.
+    done_when: >
+      harness/board/ideas.yaml has at least three open ideas, each tied to a
+      line of objective.yaml's `success` and carrying its evidence or "none".
+
+# Recurring work. `runner: agent` jobs are added to `jobs` by the manager when
+# they fall due, and only if their role is on the team. `runner: cron` entries
+# are plain commands a scheduler runs: ops-engineer writes them to
+# harness/ops/crontab, governance signs them off, a person installs them, and
+# the manager uses `manager_checks` to see that they ran.
+recurring:
+  - id: R-01
+    kind: ideate
+    role: planner
+    runner: agent
+    cadence: "when fewer than 3 ideas in ideas.yaml are open"
+    last_run: null
+
+  - id: R-02
+    kind: permissions-audit
+    role: governance
+    runner: agent
+    cadence: "weekly Tuesday"
+    last_run: null
+
+  - id: R-03
+    kind: regression
+    role: tester
+    runner: agent
+    cadence: "weekly Wednesday"
+    last_run: null
+
+  - id: R-04
+    kind: monitor
+    role: ops-engineer
+    runner: agent
+    cadence: "weekly Monday, once something is released"
+    last_run: null
+
+  - id: R-05
+    kind: weekly-report
+    role: dataviz-engineer
+    runner: agent
+    cadence: "weekly Monday, after R-04"
+    last_run: null

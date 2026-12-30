@@ -1,0 +1,38 @@
+# How you are told when something in the harness happens.
+#
+# Every event -- from the driver, the guard and harness_ctl's scan -- is one
+# line in harness/logs/events.jsonl. After each session the driver runs
+# `harness_ctl.py notify`, which sends the lines not yet sent to the channels
+# listed for that event below. Owned by governance (proposals in
+# notify.next.toml); a person applies them. Frozen while armed.
+#
+# Privacy: the file and desktop channels stay on this machine. The ntfy
+# channel sends to an outside service: it is off by default, and it sends only
+# the event name and the job id, never the text, unless include_text = true.
+
+[channels.file]
+enabled = true
+path = "harness/board/notifications.md"   # the permanent record, newest last
+
+[channels.desktop]
+enabled = true
+command = "notify-send"                   # Linux desktop; skipped quietly if not installed
+
+[channels.ntfy]
+enabled = false
+url = "https://ntfy.sh/CHANGE-ME-to-a-long-random-topic"   # phone push via the ntfy app
+include_text = false
+
+[events]
+human_gate        = ["file", "desktop", "ntfy"]   # the driver stopped and needs you
+question          = ["file", "desktop", "ntfy"]   # an agent asked you something
+improvement       = ["file", "desktop"]           # the manager proposed a harness change
+access_decision   = ["file", "desktop"]           # governance decided an access request
+tool_used         = ["file"]                      # a tool with notify_on_use = true was used
+denied            = ["file"]                      # the guard blocked a call
+session_limit     = ["file", "desktop"]           # a session hit its turns, budget, time or memory
+quota             = ["file", "desktop", "ntfy"]   # a daily quota stopped the run
+tests_failed      = ["file", "desktop", "ntfy"]
+objective_met     = ["file", "desktop", "ntfy"]
+run_finished      = ["file"]
+default           = ["file"]
